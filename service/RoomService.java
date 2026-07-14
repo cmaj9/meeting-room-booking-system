@@ -20,6 +20,9 @@ public class RoomService {
     }
 
     public boolean addRoom(String name, int capacity) {
+        if (name == null || name.trim().isEmpty() || capacity <= 0) {
+            return false;
+        }
         for (Room room : Database.rooms) {
             if (room.getName().equalsIgnoreCase(name)) {
                 return false;
@@ -30,6 +33,9 @@ public class RoomService {
     }
 
     public boolean updateRoom(String oldName, String newName, int capacity) {
+        if (newName == null || newName.trim().isEmpty() || capacity <= 0) {
+            return false;
+        }
         for (Room room : Database.rooms) {
             if (room.getName().equalsIgnoreCase(newName) && !room.getName().equalsIgnoreCase(oldName)) {
                 return false;

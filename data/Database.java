@@ -13,8 +13,11 @@ public class Database {
     public static final List<Booking> bookings = new ArrayList<>();
 
     static {
-        users.add(new User("admin", "1234", "admin"));
-        users.add(new User("user", "1234", "user"));
+        String adminPassword = System.getenv().getOrDefault("APP_ADMIN_PASSWORD", "1234");
+        String userPassword = System.getenv().getOrDefault("APP_USER_PASSWORD", "1234");
+
+        users.add(User.create("admin", adminPassword, "admin"));
+        users.add(User.create("user", userPassword, "user"));
 
         rooms.add(new Room("Room A", 10));
         rooms.add(new Room("Room B", 8));

@@ -1,23 +1,32 @@
 package model;
 
+import service.PasswordHasher;
+
 public class User {
 
     private String username;
-    private String password;
+    private String passwordHash;
     private String role;
 
-    public User(String username, String password, String role) {
+    public User(String username, String passwordHash, String role) {
         this.username = username;
-        this.password = password;
+        this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    /**
+     * Creates a user from a plaintext password, storing only its salted hash.
+     */
+    public static User create(String username, String rawPassword, String role) {
+        return new User(username, PasswordHasher.hash(rawPassword), role);
     }
 
     public String getUsername() {
         return username;
     }
 
-    public String getPassword() {
-        return password;
+    public String getPasswordHash() {
+        return passwordHash;
     }
 
     public String getRole() {
