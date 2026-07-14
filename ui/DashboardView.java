@@ -1,6 +1,5 @@
 package ui;
 
-import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -107,7 +106,7 @@ public class DashboardView {
 
     private void buildLeftPanel() {
         Label roomsTitle = new Label("Rooms");
-        roomsTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #111827;");
+        roomsTitle.setStyle(Styles.SECTION_TITLE);
 
         roomButtonBox.setPadding(new Insets(0, 0, 10, 0));
 
@@ -147,10 +146,10 @@ public class DashboardView {
                 """);
 
         Label adminTitle = new Label("Admin Tools");
-        adminTitle.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #111827;");
+        adminTitle.setStyle(Styles.SECTION_TITLE);
 
         Label adminDesc = new Label("Visible only for admin");
-        adminDesc.setStyle("-fx-text-fill: #6b7280;");
+        adminDesc.setStyle(Styles.MUTED_TEXT);
 
         Button addRoomBtn = createAdminButton("＋ Add Room", "Create new meeting room", this::addRoom);
         Button editRoomBtn = createAdminButton("✎ Edit Room", "Modify room name/capacity", this::editRoom);
@@ -203,7 +202,7 @@ public class DashboardView {
 
         if (rooms.isEmpty()) {
             Label empty = new Label("No rooms available");
-            empty.setStyle("-fx-text-fill: #6b7280;");
+            empty.setStyle(Styles.MUTED_TEXT);
             roomButtonBox.getChildren().add(empty);
             return;
         }
@@ -264,89 +263,57 @@ public class DashboardView {
     }
 
     private void addRoom() {
-        TextInputDialog nameDialog = new TextInputDialog();
-        nameDialog.setTitle("Add Room");
-        nameDialog.setHeaderText("Enter room name");
-        nameDialog.setContentText("Room name:");
+        var nameResult = Dialogs.promptNonBlank("Add Room", "Enter room name", "Room name:", null);
+        if (nameResult.isEmpty()) return;
+        String name = nameResult.get();
 
-        var nameResult = nameDialog.showAndWait();
-        if (nameResult.isEmpty() || nameResult.get().trim().isEmpty()) return;
-
-        TextInputDialog capDialog = new TextInputDialog("10");
-        capDialog.setTitle("Add Room");
-        capDialog.setHeaderText("Enter room capacity");
-        capDialog.setContentText("Capacity:");
-
-        var capResult = capDialog.showAndWait();
+        var capResult = Dialogs.prompt("Add Room", "Enter room capacity", "Capacity:", "10");
         if (capResult.isEmpty()) return;
 
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capResult.get().trim());
-        } catch (Exception ex) {
-            new Alert(Alert.AlertType.ERROR, "Capacity must be a number").show();
-            return;
-        }
+        Integer capacity = Dialogs.parseIntOrError(capResult.get(), "Capacity must be a number");
+        if (capacity == null) return;
 
-        boolean ok = roomService.addRoom(nameResult.get().trim(), capacity);
+        boolean ok = roomService.addRoom(name, capacity);
         if (!ok) {
-            new Alert(Alert.AlertType.ERROR, "Room already exists").show();
+            Dialogs.error("Room already exists");
             return;
         }
 
         refreshRoomButtons();
-        selectRoom(nameResult.get().trim());
+        selectRoom(name);
     }
 
     private void editRoom() {
         List<String> names = roomService.getRoomNames();
         if (names.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "No room to edit").show();
+            Dialogs.warning("No room to edit");
             return;
         }
 
-        ChoiceDialog<String> choose = new ChoiceDialog<>(selectedRoom != null ? selectedRoom : names.get(0), names);
-        choose.setTitle("Edit Room");
-        choose.setHeaderText("Choose room to edit");
-        choose.setContentText("Room:");
-
-        var chosen = choose.showAndWait();
+        var chosen = Dialogs.choose("Edit Room", "Choose room to edit", "Room:",
+                selectedRoom != null ? selectedRoom : names.get(0), names);
         if (chosen.isEmpty()) return;
 
         String oldName = chosen.get();
 
-        TextInputDialog nameDialog = new TextInputDialog(oldName);
-        nameDialog.setTitle("Edit Room");
-        nameDialog.setHeaderText("New room name");
-        nameDialog.setContentText("Room name:");
+        var newNameResult = Dialogs.promptNonBlank("Edit Room", "New room name", "Room name:", oldName);
+        if (newNameResult.isEmpty()) return;
+        String newName = newNameResult.get();
 
-        var newNameResult = nameDialog.showAndWait();
-        if (newNameResult.isEmpty() || newNameResult.get().trim().isEmpty()) return;
-
-        TextInputDialog capDialog = new TextInputDialog("10");
-        capDialog.setTitle("Edit Room");
-        capDialog.setHeaderText("New room capacity");
-        capDialog.setContentText("Capacity:");
-
-        var capResult = capDialog.showAndWait();
+        var capResult = Dialogs.prompt("Edit Room", "New room capacity", "Capacity:", "10");
         if (capResult.isEmpty()) return;
 
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capResult.get().trim());
-        } catch (Exception ex) {
-            new Alert(Alert.AlertType.ERROR, "Capacity must be a number").show();
-            return;
-        }
+        Integer capacity = Dialogs.parseIntOrError(capResult.get(), "Capacity must be a number");
+        if (capacity == null) return;
 
-        boolean ok = roomService.updateRoom(oldName, newNameResult.get().trim(), capacity);
+        boolean ok = roomService.updateRoom(oldName, newName, capacity);
         if (!ok) {
-            new Alert(Alert.AlertType.ERROR, "Cannot update room").show();
+            Dialogs.error("Cannot update room");
             return;
         }
 
         if (oldName.equals(selectedRoom)) {
-            selectedRoom = newNameResult.get().trim();
+            selectedRoom = newName;
         }
 
         refreshRoomButtons();
@@ -356,69 +323,45 @@ public class DashboardView {
     private void deleteRoom() {
         List<String> names = roomService.getRoomNames();
         if (names.isEmpty()) {
-            new Alert(Alert.AlertType.WARNING, "No room to delete").show();
+            Dialogs.warning("No room to delete");
             return;
         }
 
-        ChoiceDialog<String> choose = new ChoiceDialog<>(selectedRoom != null ? selectedRoom : names.get(0), names);
-        choose.setTitle("Delete Room");
-        choose.setHeaderText("Choose room to delete");
-        choose.setContentText("Room:");
-
-        var chosen = choose.showAndWait();
+        var chosen = Dialogs.choose("Delete Room", "Choose room to delete", "Room:",
+                selectedRoom != null ? selectedRoom : names.get(0), names);
         if (chosen.isEmpty()) return;
 
         String room = chosen.get();
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION, "Delete " + room + " ?");
-        confirm.setTitle("Confirm Delete");
+        Dialogs.confirm("Confirm Delete", "Delete " + room + " ?", () -> {
+            roomService.deleteRoom(room);
 
-        confirm.showAndWait().ifPresent(btn -> {
-            if (btn == ButtonType.OK) {
-                roomService.deleteRoom(room);
-
-                if (room.equals(selectedRoom)) {
-                    selectedRoom = getFirstRoomName();
-                    scheduleView.setRoom(selectedRoom);
-                }
-
-                refreshRoomButtons();
+            if (room.equals(selectedRoom)) {
+                selectedRoom = getFirstRoomName();
+                scheduleView.setRoom(selectedRoom);
             }
+
+            refreshRoomButtons();
         });
     }
 
     private void addUser() {
-        TextInputDialog userDialog = new TextInputDialog();
-        userDialog.setTitle("Add User");
-        userDialog.setHeaderText("Enter username");
-        userDialog.setContentText("Username:");
+        var userResult = Dialogs.promptNonBlank("Add User", "Enter username", "Username:", null);
+        if (userResult.isEmpty()) return;
 
-        var userResult = userDialog.showAndWait();
-        if (userResult.isEmpty() || userResult.get().trim().isEmpty()) return;
+        var passResult = Dialogs.promptNonBlank("Add User", "Enter password", "Password:", null);
+        if (passResult.isEmpty()) return;
 
-        TextInputDialog passDialog = new TextInputDialog();
-        passDialog.setTitle("Add User");
-        passDialog.setHeaderText("Enter password");
-        passDialog.setContentText("Password:");
-
-        var passResult = passDialog.showAndWait();
-        if (passResult.isEmpty() || passResult.get().trim().isEmpty()) return;
-
-        ChoiceDialog<String> roleDialog = new ChoiceDialog<>("user", FXCollections.observableArrayList("user", "admin"));
-        roleDialog.setTitle("Add User");
-        roleDialog.setHeaderText("Choose role");
-        roleDialog.setContentText("Role:");
-
-        var roleResult = roleDialog.showAndWait();
+        var roleResult = Dialogs.choose("Add User", "Choose role", "Role:", "user", List.of("user", "admin"));
         if (roleResult.isEmpty()) return;
 
-        boolean ok = authService.addUser(userResult.get().trim(), passResult.get().trim(), roleResult.get());
+        boolean ok = authService.addUser(userResult.get(), passResult.get(), roleResult.get());
         if (!ok) {
-            new Alert(Alert.AlertType.ERROR, "Username already exists").show();
+            Dialogs.error("Username already exists");
             return;
         }
 
-        new Alert(Alert.AlertType.INFORMATION, "User added successfully").show();
+        Dialogs.info("User added successfully");
     }
 
     private void showHistory() {

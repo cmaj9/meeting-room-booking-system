@@ -38,7 +38,7 @@ public class RoomScheduleView {
                 """);
 
         titleLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #111827;");
-        infoLabel.setStyle("-fx-text-fill: #6b7280;");
+        infoLabel.setStyle(Styles.MUTED_TEXT);
 
         TableColumn<Schedule, String> timeCol = new TableColumn<>("Time");
         timeCol.setCellValueFactory(c -> c.getValue().timeProperty());
@@ -71,7 +71,7 @@ public class RoomScheduleView {
         table.setPrefHeight(360);
 
         bookButton.setPrefHeight(40);
-        bookButton.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold;");
+        bookButton.setStyle(Styles.PRIMARY_BUTTON);
         bookButton.setDisable(true);
 
         bookButton.setOnAction(e -> bookSelectedTime());
@@ -113,22 +113,22 @@ public class RoomScheduleView {
         Schedule selected = table.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            new Alert(Alert.AlertType.WARNING, "กรุณาเลือกช่วงเวลาก่อน").show();
+            Dialogs.warning("กรุณาเลือกช่วงเวลาก่อน");
             return;
         }
 
         if (selected.getStatus().equals("Booked")) {
-            new Alert(Alert.AlertType.ERROR, "ช่วงเวลานี้ถูกจองแล้ว").show();
+            Dialogs.error("ช่วงเวลานี้ถูกจองแล้ว");
             return;
         }
 
         boolean ok = bookingService.bookRoom(selectedRoom, selectedDate, selected.getTime(), currentUser.getUsername());
 
         if (ok) {
-            new Alert(Alert.AlertType.INFORMATION, "จองห้องสำเร็จ").show();
+            Dialogs.info("จองห้องสำเร็จ");
             refresh();
         } else {
-            new Alert(Alert.AlertType.ERROR, "จองไม่สำเร็จ").show();
+            Dialogs.error("จองไม่สำเร็จ");
         }
     }
 }

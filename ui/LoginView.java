@@ -19,7 +19,7 @@ public class LoginView {
         title.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #1f2937;");
 
         Label subtitle = new Label("Login to continue");
-        subtitle.setStyle("-fx-text-fill: #6b7280;");
+        subtitle.setStyle(Styles.MUTED_TEXT);
 
         TextField usernameField = new TextField();
         usernameField.setPromptText("Username");
@@ -32,7 +32,7 @@ public class LoginView {
         Button loginButton = new Button("Login");
         loginButton.setPrefWidth(220);
         loginButton.setPrefHeight(40);
-        loginButton.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold;");
+        loginButton.setStyle(Styles.PRIMARY_BUTTON);
 
         Label message = new Label();
 
