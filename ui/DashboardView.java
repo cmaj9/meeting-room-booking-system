@@ -263,6 +263,23 @@ public class DashboardView {
         return rooms.get(0).getName();
     }
 
+    private Integer parseCapacity(String raw) {
+        int capacity;
+        try {
+            capacity = Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            new Alert(Alert.AlertType.ERROR, "Capacity must be a number").show();
+            return null;
+        }
+
+        if (capacity <= 0) {
+            new Alert(Alert.AlertType.ERROR, "Capacity must be a positive number").show();
+            return null;
+        }
+
+        return capacity;
+    }
+
     private void addRoom() {
         TextInputDialog nameDialog = new TextInputDialog();
         nameDialog.setTitle("Add Room");
@@ -280,13 +297,8 @@ public class DashboardView {
         var capResult = capDialog.showAndWait();
         if (capResult.isEmpty()) return;
 
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capResult.get().trim());
-        } catch (Exception ex) {
-            new Alert(Alert.AlertType.ERROR, "Capacity must be a number").show();
-            return;
-        }
+        Integer capacity = parseCapacity(capResult.get());
+        if (capacity == null) return;
 
         boolean ok = roomService.addRoom(nameResult.get().trim(), capacity);
         if (!ok) {
@@ -331,13 +343,8 @@ public class DashboardView {
         var capResult = capDialog.showAndWait();
         if (capResult.isEmpty()) return;
 
-        int capacity;
-        try {
-            capacity = Integer.parseInt(capResult.get().trim());
-        } catch (Exception ex) {
-            new Alert(Alert.AlertType.ERROR, "Capacity must be a number").show();
-            return;
-        }
+        Integer capacity = parseCapacity(capResult.get());
+        if (capacity == null) return;
 
         boolean ok = roomService.updateRoom(oldName, newNameResult.get().trim(), capacity);
         if (!ok) {
@@ -375,7 +382,11 @@ public class DashboardView {
 
         confirm.showAndWait().ifPresent(btn -> {
             if (btn == ButtonType.OK) {
-                roomService.deleteRoom(room);
+                boolean removed = roomService.deleteRoom(room);
+                if (!removed) {
+                    new Alert(Alert.AlertType.ERROR, "Failed to delete room").show();
+                    return;
+                }
 
                 if (room.equals(selectedRoom)) {
                     selectedRoom = getFirstRoomName();
